@@ -1,0 +1,11 @@
+# Entorno de Python
+.venv/
+__pycache__/
+*.pyc
+
+# Datos descargados (padrón de SUNAT ~1,7 GB y boletines de la SBS)
+data/
+
+# Editores
+.idea/
+.vscode/

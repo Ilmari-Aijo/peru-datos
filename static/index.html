@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perú Datos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6a66; --line: #e4e2dc;
+    --accent: #c8102e; --accent-soft: #fbe9ec; --ok: #1f7a4d; --ok-soft: #e5f4ec;
+    --bad: #b3261e; --bad-soft: #fbeaea; --warn-soft: #fdf3dc; --warn: #8a5a00; --c1: #c8102e; --c2: #2f6db5; --c3: #1f8a5a; --c4: #b07400;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --panel: #1f1f1d; --text: #ecebe7; --muted: #9c9a94; --line: #34332f;
+      --accent: #ff5a6e; --accent-soft: #3a1d22; --ok: #5fcf98; --ok-soft: #17322a;
+      --bad: #ff7b72; --bad-soft: #3b1e1c; --warn-soft: #3a2f14; --warn: #f2c25b; --c1: #ff5a6e; --c2: #6ea8ff; --c3: #5fcf98; --c4: #f2c25b; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 0 8px 18px; }
+  .flag { width: 26px; height: 18px; border-radius: 3px; background: linear-gradient(90deg, #c8102e 33%, #fff 33% 66%, #c8102e 66%); border: 1px solid var(--line); }
+  .navlabel { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 14px 10px 6px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+  nav a:hover { background: var(--bg); }
+  nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .ico { width: 22px; text-align: center; }
+  main { padding: 28px clamp(16px, 4vw, 44px); max-width: 1150px; width: 100%; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h3 { margin: 0 0 10px; font-size: 16px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .small { font-size: 13px; color: var(--muted); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); }
+  .grid2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+  .stack > * + * { margin-top: 16px; }
+  .tile { cursor: pointer; transition: border-color .15s; text-decoration: none; color: inherit; display: block; }
+  .tile:hover { border-color: var(--accent); }
+  .tile h3 { margin: 8px 0 4px; }
+  .tile p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tile .big { font-size: 28px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.no { background: var(--bad-soft); color: var(--bad); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .kpi .label { color: var(--muted); font-size: 13px; }
+  .kpi .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi .meta { color: var(--muted); font-size: 12px; }
+  .up { color: var(--ok); } .down { color: var(--bad); }
+  .fx-up { color: var(--bad); } .fx-down { color: var(--ok); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); min-width: 0; }
+  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { padding: 5px 12px; font-size: 13px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
+  .tabs a { padding: 10px 14px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 600; }
+  .tabs a.active { color: var(--accent); border-color: var(--accent); }
+  .chartbox { position: relative; height: 320px; }
+  .spark { position: relative; height: 60px; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child, th.l, td.l { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; position: sticky; top: 0; background: var(--panel); cursor: default; }
+  th[data-k] { cursor: pointer; } th[data-k]:hover { color: var(--text); }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--bg); }
+  .tablewrap { max-height: 520px; overflow: auto; }
+  .msg { padding: 12px 14px; border-radius: 8px; }
+  .msg.err { background: var(--bad-soft); color: var(--bad); }
+  .msg.ok { background: var(--ok-soft); color: var(--ok); }
+  .msg.warn { background: var(--warn-soft); color: var(--warn); }
+  .loading { color: var(--muted); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .result-big { font-size: 28px; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .list li:last-child { border-bottom: 0; }
+  .menu-btn { display: none; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px; }
+    nav .links { display: none; } nav.open .links { display: block; }
+    .brand { padding-bottom: 0; justify-content: space-between; }
+    .menu-btn { display: inline-block; padding: 4px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav id="nav">
+    <div class="brand"><span style="display:flex;gap:10px;align-items:center"><span class="flag"></span>Perú Datos</span>
+      <button class="ghost menu-btn" onclick="document.getElementById('nav').classList.toggle('open')">Menú</button></div>
+    <div class="links">
+      <a href="#inicio" data-r="inicio"><span class="ico">🏠</span>Inicio</a>
+      <div class="navlabel">Economía</div>
+      <a href="#cambio" data-r="cambio"><span class="ico">💱</span>Tipo de cambio</a>
+      <a href="#indicadores" data-r="indicadores"><span class="ico">📈</span>Indicadores económicos</a>
+      <a href="#bvl" data-r="bvl"><span class="ico">📊</span>Bolsa de Valores de Lima</a>
+      <a href="#afp" data-r="afp"><span class="ico">🏦</span>AFP</a>
+      <div class="navlabel">Documentos</div>
+      <a href="#dni" data-r="dni"><span class="ico">🪪</span>Persona por DNI</a>
+      <a href="#ruc" data-r="ruc"><span class="ico">🧾</span>Empresa por RUC</a>
+      <a href="#sunarp" data-r="sunarp"><span class="ico">🏛️</span>SUNARP</a>
+      <div class="navlabel">Datos locales</div>
+      <a href="#datos" data-r="datos"><span class="ico">💾</span>Padrón SUNAT</a>
+    </div>
+  </nav>
+  <main id="view"></main>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const view = $('#view');
+let charts = [];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, d = 3) => n == null || n === '' || isNaN(n) ? '—' : Number(n).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESES_L = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const fFecha = f => { const p = String(f).slice(0, 10).split('-'); return p.length === 3 ? `${+p[2]} ${MESES[p[1]-1]} ${p[0]}` : `${MESES[p[1]-1]} ${p[0]}`; };
+const isoHoy = () => new Date().toISOString().slice(0, 10);
+const isoHace = dias => new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const signo = (v, d = 2, suf = '%') => v == null || isNaN(v) ? '—' : `<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '▲' : v < 0 ? '▼' : ''} ${fmt(Math.abs(v), d)}${suf}</span>`;
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  let data;
+  try { data = await r.json(); } catch { data = {}; }
+  if (!r.ok) { const e = new Error(data.error || 'Error ' + r.status); e.sinPadron = !!data.sin_padron; e.noEncontrado = !!data.no_encontrado; throw e; }
+  return data;
+}
+
+function errorBox(e) {
+  if (e.sinPadron) return `<div class="msg warn">Esta consulta usa el padrón oficial de SUNAT, que todavía no está descargado. <a href="#datos">Descárgalo aquí</a> (una sola vez).</div>`;
+  return `<div class="msg err">${esc(e.message)}</div>`;
+}
+
+function lineChart(canvas, labels, datasets, opts = {}) {
+  const colors = [css('--c1'), css('--c2')];
+  const c = new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets: datasets.map((d, i) => ({ borderColor: colors[i], backgroundColor: colors[i], pointRadius: 0, borderWidth: 2, tension: .2, ...d })) },
+    options: {
+      maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: datasets.length > 1, labels: { color: css('--text') } }, tooltip: { enabled: !opts.spark } },
+      scales: opts.spark ? { x: { display: false }, y: { display: false } } : {
+        x: { ticks: { color: css('--muted'), maxTicksLimit: 8 }, grid: { display: false } },
+        y: { ticks: { color: css('--muted') }, grid: { color: css('--line') } }
+      }
+    }
+  });
+  charts.push(c);
+  return c;
+}
+
+/* ------------------ Vistas ------------------ */
+
+const vistas = {
+  inicio() {
+    const tile = (href, ico, t, d, badge, cls = 'ok') =>
+      `<a class="card tile" href="#${href}"><div class="big">${ico}</div><h3>${t}</h3><p>${d}</p><br><span class="badge ${cls}">${badge}</span></a>`;
+    view.innerHTML = `
+      <h1>Consultas del Perú</h1>
+      <p class="sub">Elige una consulta. Los datos se obtienen en tiempo real.</p>
+      <div class="grid" id="tiles">
+        ${tile('cambio', '💱', 'Tipo de cambio', 'Dólar y euro: compra, venta, histórico y conversor.', 'BCRP')}
+        ${tile('indicadores', '📈', 'Indicadores económicos', 'Inflación, tasa de referencia, oro, cobre, reservas y más.', 'BCRP')}
+        ${tile('bvl', '📊', 'Bolsa de Valores de Lima', 'Cotizaciones del día, índices, empresas, dividendos y hechos de importancia.', 'BVL')}
+        ${tile('ruc', '🧾', 'Empresa por RUC', 'Razón social, estado, condición y domicilio fiscal. Validador de RUC.', 'SUNAT', 'warn')}
+        ${tile('dni', '🪪', 'Persona por DNI', 'Nombre de la persona si tiene RUC (persona natural con negocio).', 'SUNAT', 'warn')}
+        ${tile('afp', '🏦', 'AFP', 'Comisiones, calculadora de descuentos y rentabilidad de cada fondo.', 'SBS')}
+        ${tile('sunarp', '🏛️', 'SUNARP', 'Accesos directos a trámites, vehículos y partidas.', 'Enlaces oficiales', 'ok')}
+      </div>`;
+    api('/api/padron').then(p => {
+      document.querySelectorAll('#tiles .badge.warn').forEach(b => { if (p.instalado) b.className = 'badge ok'; else b.textContent = 'SUNAT · falta descargar padrón'; });
+    }).catch(() => {});
+  },
+
+  async cambio() {
+    view.innerHTML = `
+      <h1>Tipo de cambio</h1>
+      <p class="sub">Tipo de cambio del sistema bancario publicado por la SBS, vía la API del BCRP.</p>
+      <div class="stack">
+        <div class="grid" id="kpis"><div class="card loading">Cargando…</div></div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div class="chips" id="moneda">
+              <button data-m="usd">Dólar (US$)</button><button class="ghost" data-m="eur">Euro (€)</button>
+            </div>
+            <form class="row" id="rango">
+              <div class="chips" id="atajos">
+                <button type="button" class="ghost" data-d="30">1 mes</button>
+                <button type="button" class="ghost" data-d="90">3 meses</button>
+                <button type="button" class="ghost" data-d="365">1 año</button>
+                <button type="button" class="ghost" data-d="1825">5 años</button>
+              </div>
+              <label>Desde<input type="date" name="desde"></label>
+              <label>Hasta<input type="date" name="hasta"></label>
+              <button>Consultar</button>
+            </form>
+          </div>
+          <div class="chartbox" style="margin-top:14px"><canvas id="graf"></canvas></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Conversor</h3>
+            <div class="row">
+              <label style="flex:1">Monto<input type="number" id="monto" value="100" min="0" step="any"></label>
+              <label style="flex:1">Operación<select id="op">
+                <option value="s2x">Soles → moneda (al precio de venta)</option>
+                <option value="x2s">Moneda → soles (al precio de compra)</option>
+              </select></label>
+            </div>
+            <p class="result-big" id="conv" style="margin:14px 0 0">—</p>
+            <p class="small" style="margin:4px 0 0">Referencial. Bancos y casas de cambio aplican su propio precio.</p>
+          </div>
+          <div class="card"><h3>Detalle por día</h3><div class="tablewrap" style="max-height:360px" id="tabla"></div></div>
+        </div>
+      </div>`;
+
+    let moneda = 'usd', datos = [];
+    const form = $('#rango');
+    form.desde.value = isoHace(90); form.hasta.value = isoHoy();
+
+    const pintar = () => {
+      charts.forEach(c => c.destroy()); charts = [];
+      const filas = datos.filter(d => d[moneda + '_venta'] != null);
+      const ult = filas.at(-1), prev = filas.at(-2);
+      const simbolo = moneda === 'usd' ? 'US$' : '€';
+      if (ult) {
+        const kpi = (lbl, k) => {
+          const dif = prev ? ult[k] - prev[k] : 0;
+          return `<div class="card kpi"><div class="label">${lbl} · ${simbolo}</div>
+            <div class="value">S/ ${fmt(ult[k])}</div>
+            <div class="meta">${fFecha(ult.fecha)} ${prev ? `<span class="${dif > 0 ? 'fx-up' : dif < 0 ? 'fx-down' : ''}">${dif > 0 ? '▲' : dif < 0 ? '▼' : '='} ${fmt(Math.abs(dif))}</span>` : ''}</div></div>`;
+        };
+        const vals = filas.map(f => f[moneda + '_venta']);
+        $('#kpis').innerHTML = kpi('Compra', moneda + '_compra') + kpi('Venta', moneda + '_venta') +
+          `<div class="card kpi"><div class="label">Rango del periodo (venta)</div><div class="value">${fmt(Math.min(...vals))} – ${fmt(Math.max(...vals))}</div><div class="meta">${filas.length} días con dato</div></div>`;
+      } else {
+        $('#kpis').innerHTML = `<div class="card msg err">No hay datos para ese periodo.</div>`;
+      }
+      lineChart($('#graf'), filas.map(f => fFecha(f.fecha)), [
+        { label: 'Compra', data: filas.map(f => f[moneda + '_compra']) },
+        { label: 'Venta', data: filas.map(f => f[moneda + '_venta']) },
+      ]);
+      $('#tabla').innerHTML = `<table><thead><tr><th>Fecha</th><th>Compra</th><th>Venta</th></tr></thead><tbody>${
+        filas.slice().reverse().map(f => `<tr><td>${fFecha(f.fecha)}</td><td>${fmt(f[moneda + '_compra'])}</td><td>${fmt(f[moneda + '_venta'])}</td></tr>`).join('')
+      }</tbody></table>`;
+      convertir();
+    };
+
+    const convertir = () => {
+      const filas = datos.filter(d => d[moneda + '_venta'] != null), ult = filas.at(-1);
+      const m = parseFloat($('#monto').value) || 0, simbolo = moneda === 'usd' ? 'US$' : '€';
+      if (!ult) { $('#conv').textContent = '—'; return; }
+      $('#conv').textContent = $('#op').value === 's2x'
+        ? `${simbolo} ${fmt(m / ult[moneda + '_venta'], 2)}`
+        : `S/ ${fmt(m * ult[moneda + '_compra'], 2)}`;
+    };
+
+    const cargar = async () => {
+      const btn = form.querySelector('button:not([type])'); btn.disabled = true; btn.textContent = 'Consultando…';
+      try {
+        datos = await api(`/api/cambio?desde=${form.desde.value}&hasta=${form.hasta.value}`);
+        pintar();
+      } catch (e) {
+        $('#kpis').innerHTML = `<div class="card">${errorBox(e)}</div>`;
+      } finally { btn.disabled = false; btn.textContent = 'Consultar'; }
+    };
+
+    form.onsubmit = e => { e.preventDefault(); cargar(); };
+    $('#atajos').onclick = e => { const d = e.target.dataset.d; if (!d) return; form.desde.value = isoHace(+d); form.hasta.value = isoHoy(); cargar(); };
+    $('#moneda').onclick = e => {
+      const m = e.target.dataset.m; if (!m) return; moneda = m;
+      $('#moneda').querySelectorAll('button').forEach(b => b.classList.toggle('ghost', b.dataset.m !== m));
+      pintar();
+    };
+    $('#monto').oninput = convertir; $('#op').onchange = convertir;
+    await cargar();
+  },
+
+  async indicadores() {
+    view.innerHTML = `
+      <h1>Indicadores económicos</h1>
+      <p class="sub">Últimos valores publicados por el Banco Central de Reserva del Perú. Toca uno para ver su evolución.</p>
+      <div class="stack">
+        <div class="grid" id="lista"><div class="card loading">Cargando indicadores…</div></div>
+        <div class="card" id="detalle" hidden>
+          <div class="row" style="justify-content:space-between">
+            <div><h3 id="dtitulo" style="margin:0"></h3><div class="small" id="dunidad"></div></div>
+            <form class="row" id="drango">
+              <label>Desde<input type="date" name="desde"></label>
+              <label>Hasta<input type="date" name="hasta"></label>
+              <button>Consultar</button>
+            </form>
+          </div>
+          <div class="chartbox" style="margin-top:14px"><canvas id="dgraf"></canvas></div>
+        </div>
+      </div>`;
+
+    let actual = null;
+    const form = $('#drango');
+    const decimales = u => u === 'mill. US$' ? 0 : 2;
+
+    const verDetalle = async (ind) => {
+      actual = ind;
+      $('#detalle').hidden = false;
+      $('#dtitulo').textContent = ind.nombre;
+      $('#dunidad').textContent = `Unidad: ${ind.unidad} · ${ind.frecuencia === 'D' ? 'diaria' : 'mensual'} · serie ${ind.codigo}`;
+      document.querySelectorAll('#lista .tile').forEach(t => t.style.borderColor = t.dataset.c === ind.codigo ? css('--accent') : '');
+      const btn = form.querySelector('button'); btn.disabled = true;
+      try {
+        const r = await api(`/api/indicadores/${ind.codigo}?desde=${form.desde.value}&hasta=${form.hasta.value}`);
+        charts.forEach(c => c.destroy()); charts = [];
+        lineChart($('#dgraf'), r.datos.map(d => fFecha(d.fecha)), [{ label: ind.nombre, data: r.datos.map(d => d.valor) }]);
+      } catch (e) { alert(e.message); }
+      finally { btn.disabled = false; }
+      $('#detalle').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    form.desde.value = isoHace(365 * 3); form.hasta.value = isoHoy();
+    form.onsubmit = e => { e.preventDefault(); if (actual) verDetalle(actual); };
+
+    try {
+      const lista = await api('/api/indicadores');
+      $('#lista').innerHTML = lista.map(i => {
+        const dif = i.valor != null && i.anterior != null ? i.valor - i.anterior : null;
+        return `<div class="card tile kpi" data-c="${i.codigo}">
+          <div class="label">${esc(i.nombre)}</div>
+          <div class="value">${i.valor == null ? '—' : fmt(i.valor, decimales(i.unidad))} <span style="font-size:14px;font-weight:400;color:var(--muted)">${esc(i.unidad)}</span></div>
+          <div class="meta">${i.fecha ? fFecha(i.fecha) : 'sin dato'} ${dif ? `· ${dif > 0 ? '▲' : '▼'} ${fmt(Math.abs(dif), decimales(i.unidad))}` : ''}</div>
+        </div>`;
+      }).join('');
+      $('#lista').onclick = e => {
+        const t = e.target.closest('.tile'); if (!t) return;
+        verDetalle(lista.find(i => i.codigo === t.dataset.c));
+      };
+    } catch (e) {
+      $('#lista').innerHTML = `<div class="card">${errorBox(e)}</div>`;
+    }
+  },
+
+  /* ---------- Bolsa de Valores de Lima ---------- */
+
+  bvl(args) {
+    const sub = args[0] || 'mercado';
+    const tabs = [['mercado', 'Mercado hoy'], ['indices', 'Índices'], ['empresas', 'Empresas'], ['hechos', 'Hechos de importancia']];
+    view.innerHTML = `
+      <h1>Bolsa de Valores de Lima</h1>
+      <p class="sub">Datos públicos de la BVL en tiempo real (con unos minutos de retraso).</p>
+      <div class="tabs">${tabs.map(([k, t]) => `<a href="#bvl/${k}" class="${(sub === k || (sub === 'empresa' && k === 'empresas') || (sub === 'valor' && k === 'mercado')) ? 'active' : ''}">${t}</a>`).join('')}</div>
+      <div id="bvlview"><div class="loading">Cargando…</div></div>`;
+    const v = $('#bvlview');
+    ({ mercado: bvlMercado, indices: bvlIndices, empresas: bvlEmpresas, empresa: bvlEmpresa, valor: bvlValor, hechos: bvlHechos }[sub] || bvlMercado)(v, args.slice(1));
+  },
+
+  /* ---------- AFP ---------- */
+
+  async afp() {
+    const hoy = new Date();
+    view.innerHTML = `
+      <h1>AFP</h1>
+      <p class="sub">Comisiones y rentabilidad de las AFP según los boletines oficiales de la SBS.</p>
+      <div class="stack">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px">
+            <div><h3 style="margin:0">Comisiones y prima de seguro</h3><div class="small" id="cperiodo"></div></div>
+            <form class="row" id="fc">
+              <label>Mes<select name="mes"><option value="">Último publicado</option>${MESES_L.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></label>
+              <label>Año<input type="number" name="anio" value="${hoy.getFullYear()}" min="2005" max="${hoy.getFullYear()}" style="width:90px"></label>
+              <button>Ver</button>
+            </form>
+          </div>
+          <div class="chips" id="esquema" style="margin-bottom:12px">
+            <button data-e="comision_sobre_saldo">Comisión sobre saldo</button>
+            <button class="ghost" data-e="comision_sobre_flujo">Comisión por remuneración (flujo)</button>
+          </div>
+          <div id="ctabla" class="loading">Cargando…</div>
+        </div>
+
+        <div class="card">
+          <h3>¿Cuánto te descuentan?</h3>
+          <div class="row">
+            <label>Sueldo bruto mensual (S/)<input type="number" id="sueldo" value="3000" min="0" step="any" style="width:160px"></label>
+            <label>Fondo acumulado (S/)<input type="number" id="saldo" value="20000" min="0" step="any" style="width:160px"></label>
+          </div>
+          <div class="tablewrap" id="calc" style="margin-top:12px"></div>
+          <p class="small" style="margin:10px 0 0">Comisión sobre saldo: se cobra al año sobre tu fondo (afiliados desde feb. 2013 o que migraron). Comisión por flujo: se descuenta cada mes de tu sueldo. La prima de seguro solo se aplica hasta la remuneración máxima asegurable.</p>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div><h3 style="margin:0">Rentabilidad (valor cuota)</h3><div class="small">Base 100 al inicio del periodo · datos diarios de la SBS</div></div>
+            <div class="row">
+              <label>Fondo<select id="fondo">
+                <option value="0">Fondo 0 · protección de capital</option>
+                <option value="1">Fondo 1 · conservador</option>
+                <option value="2" selected>Fondo 2 · mixto</option>
+                <option value="3">Fondo 3 · crecimiento</option>
+              </select></label>
+              <div class="chips" id="rmeses">
+                <button type="button" class="ghost" data-m="3">3 meses</button><button type="button" class="ghost" data-m="6">6 meses</button>
+                <button type="button" data-m="12">1 año</button><button type="button" class="ghost" data-m="24">2 años</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid" id="rkpi" style="margin-top:12px"><div class="loading">Cargando… la primera vez puede tardar unos segundos.</div></div>
+          <div class="chartbox" style="margin-top:12px"><canvas id="rgraf"></canvas></div>
+        </div>
+      </div>`;
+
+    let com = null, esquema = 'comision_sobre_saldo';
+    const COLORES = () => [css('--c1'), css('--c2'), css('--c3'), css('--c4')];
+
+    const pintarComisiones = () => {
+      if (!com) return;
+      const filas = com[esquema];
+      const afps = filas.filter(f => !f.afp.startsWith('Promedio'));
+      const min = Math.min(...afps.map(f => f.comision));
+      $('#ctabla').className = '';
+      $('#ctabla').innerHTML = `<div class="tablewrap"><table>
+        <thead><tr><th>AFP</th><th>${esquema === 'comision_sobre_saldo' ? 'Comisión anual sobre saldo' : 'Comisión sobre remuneración'}</th><th>Prima de seguro</th><th>Aporte obligatorio</th><th>Descuento total</th></tr></thead>
+        <tbody>${filas.map(f => {
+          const prom = f.afp.startsWith('Promedio');
+          return `<tr style="${prom ? 'color:var(--muted)' : ''}"><td>${prom ? esc(f.afp) : `<b>${esc(f.afp)}</b>`}</td>
+            <td><span style="${!prom && f.comision === min ? 'color:var(--ok);font-weight:700' : ''}">${fmt(f.comision, 2)}%</span></td>
+            <td>${fmt(f.prima_seguro, 2)}%</td><td>${fmt(f.aporte_obligatorio, 2)}%</td><td>${fmt(f.descuento_total, 2)}%</td></tr>`;
+        }).join('')}</tbody></table></div>
+        <p class="small" style="margin:10px 0 0">En verde, la comisión más baja. Remuneración máxima asegurable: <b>S/ ${fmt(com.remuneracion_maxima_asegurable, 2)}</b>.
+          Fuente: <a href="${esc(com.fuente)}">boletín FP-1232 de la SBS</a>.</p>`;
+      calcular();
+    };
+
+    const calcular = () => {
+      if (!com) return;
+      const sueldo = +$('#sueldo').value || 0, saldo = +$('#saldo').value || 0, rma = com.remuneracion_maxima_asegurable || Infinity;
+      const flujo = Object.fromEntries(com.comision_sobre_flujo.map(f => [f.afp, f]));
+      const filas = com.comision_sobre_saldo.filter(f => !f.afp.startsWith('Promedio')).map(f => {
+        const prima = Math.min(sueldo, rma) * f.prima_seguro / 100, aporte = sueldo * f.aporte_obligatorio / 100;
+        const fl = flujo[f.afp];
+        return {
+          afp: f.afp, aporte, prima,
+          saldoMes: aporte + prima, saldoAnualCom: saldo * f.comision / 100,
+          flujoMes: fl ? aporte + Math.min(sueldo, rma) * fl.prima_seguro / 100 + sueldo * fl.comision / 100 : null,
+          flujoCom: fl ? sueldo * fl.comision / 100 : null,
+        };
+      });
+      const minA = Math.min(...filas.map(f => f.saldoAnualCom)), minF = Math.min(...filas.map(f => f.flujoCom ?? Infinity));
+      const v = (x, m) => `<span style="${x === m ? 'color:var(--ok);font-weight:700' : ''}">S/ ${fmt(x, 2)}</span>`;
+      $('#calc').innerHTML = `<table>
+        <thead><tr><th>AFP</th><th>Aporte a tu fondo / mes</th><th>Prima de seguro / mes</th><th>Esquema saldo: comisión / año</th><th>Esquema flujo: comisión / mes</th><th>Esquema flujo: descuento total / mes</th></tr></thead>
+        <tbody>${filas.map(f => `<tr><td><b>${esc(f.afp)}</b></td><td>S/ ${fmt(f.aporte, 2)}</td><td>S/ ${fmt(f.prima, 2)}</td>
+          <td>${v(f.saldoAnualCom, minA)}</td><td>${f.flujoCom == null ? '—' : v(f.flujoCom, minF)}</td><td>${f.flujoMes == null ? '—' : 'S/ ' + fmt(f.flujoMes, 2)}</td></tr>`).join('')}</tbody></table>`;
+    };
+
+    const cargarComisiones = async () => {
+      const f = $('#fc');
+      $('#ctabla').innerHTML = '<div class="loading">Cargando…</div>';
+      try {
+        com = await api('/api/afp/comisiones' + (f.mes.value ? `?anio=${f.anio.value}&mes=${f.mes.value}` : ''));
+        const [a, m] = com.periodo.split('-');
+        $('#cperiodo').textContent = `Devengue de ${MESES_L[m - 1].toLowerCase()} de ${a}`;
+        pintarComisiones();
+      } catch (e) { $('#ctabla').innerHTML = errorBox(e); }
+    };
+
+    let fondo = 2, meses = 12, chart;
+    const cargarRentabilidad = async () => {
+      $('#rkpi').innerHTML = '<div class="loading">Cargando… la primera vez puede tardar unos segundos.</div>';
+      try {
+        const d = await api(`/api/afp/valor-cuota?fondo=${fondo}&meses=${meses}`);
+        const datos = d.datos.filter(x => d.afps.some(a => x[a] != null));
+        if (chart) { chart.destroy(); charts = charts.filter(c => c !== chart); chart = null; }
+        if (!datos.length) { $('#rkpi').innerHTML = '<div class="msg warn">Sin datos.</div>'; return; }
+        const base = Object.fromEntries(d.afps.map(a => [a, datos.find(x => x[a] != null)?.[a]]));
+        const rent = d.afps.map(a => {
+          const ult = [...datos].reverse().find(x => x[a] != null);
+          return { afp: a, r: ult && base[a] ? (ult[a] / base[a] - 1) * 100 : null, vc: ult?.[a] };
+        });
+        const mejor = Math.max(...rent.map(x => x.r ?? -Infinity));
+        $('#rkpi').innerHTML = rent.map(x => `<div class="kpi"><div class="label">${esc(x.afp)}${x.r === mejor ? ' 🏆' : ''}</div>
+          <div class="value">${signo(x.r)}</div><div class="meta">Valor cuota S/ ${fmt(x.vc, 4)} · ${fFecha(datos.at(-1).fecha)}</div></div>`).join('');
+        const colores = COLORES();
+        chart = lineChart($('#rgraf'), datos.map(x => fFecha(x.fecha)), d.afps.map((a, i) => ({
+          label: a, data: datos.map(x => x[a] != null && base[a] ? +(x[a] / base[a] * 100).toFixed(3) : null),
+          borderColor: colores[i], backgroundColor: colores[i], spanGaps: true,
+        })));
+      } catch (e) { $('#rkpi').innerHTML = errorBox(e); }
+    };
+
+    $('#fc').onsubmit = e => { e.preventDefault(); cargarComisiones(); };
+    $('#esquema').onclick = e => {
+      const k = e.target.dataset.e; if (!k) return; esquema = k;
+      $('#esquema').querySelectorAll('button').forEach(b => b.classList.toggle('ghost', b.dataset.e !== k)); pintarComisiones();
+    };
+    $('#sueldo').oninput = calcular; $('#saldo').oninput = calcular;
+    $('#fondo').onchange = e => { fondo = +e.target.value; cargarRentabilidad(); };
+    $('#rmeses').onclick = e => {
+      const m = e.target.dataset.m; if (!m) return; meses = +m;
+      $('#rmeses').querySelectorAll('button').forEach(b => b.classList.toggle('ghost', b !== e.target)); cargarRentabilidad();
+    };
+    cargarComisiones();
+    cargarRentabilidad();
+  },
+
+  /* ---------- DNI ---------- */
+
+  dni() {
+    view.innerHTML = `
+      <h1>Persona por DNI</h1>
+      <p class="sub">Búsqueda en el padrón oficial de SUNAT, sin intermediarios.</p>
+      <div class="grid2">
+        <div class="card">
+          <form class="row" id="f">
+            <label style="flex:1">Número de DNI<input name="dni" inputmode="numeric" maxlength="8" pattern="\\d{8}" placeholder="8 dígitos" required></label>
+            <button>Consultar</button>
+          </form>
+          <div id="res" style="margin-top:16px"></div>
+        </div>
+        <div class="card small">
+          <h3 style="color:var(--text)">¿Cómo funciona?</h3>
+          <p style="margin:0 0 8px">RENIEC no ofrece una consulta pública de DNI: solo da acceso a entidades del Estado o empresas con convenio de pago.</p>
+          <p style="margin:0">Pero toda persona que tiene RUC (trabajadores independientes, negocios, quienes emiten recibos por honorarios) figura en el padrón de SUNAT con el RUC <b>10 + DNI + dígito</b>. Si la persona no tiene RUC, no aparecerá.</p>
+        </div>
+      </div>`;
+    $('#f').onsubmit = async e => {
+      e.preventDefault();
+      const dni = e.target.dni.value.trim();
+      $('#res').innerHTML = '<div class="loading">Consultando…</div>';
+      try {
+        const p = await api('/api/dni/' + dni);
+        $('#res').innerHTML = `
+          <div class="small">Nombre completo</div>
+          <div class="result-big">${esc(p.nombre)}</div>
+          <div class="chips" style="margin:8px 0 14px">
+            <span class="badge ${p.estado === 'ACTIVO' ? 'ok' : 'no'}">RUC ${esc(p.estado)}</span>
+            <span class="badge ${p.condicion === 'HABIDO' ? 'ok' : 'no'}">${esc(p.condicion)}</span>
+          </div>
+          <dl><dt>DNI</dt><dd>${esc(dni)}</dd><dt>RUC</dt><dd><a href="#ruc/${p.ruc}">${p.ruc}</a></dd></dl>`;
+      } catch (err) {
+        $('#res').innerHTML = err.noEncontrado
+          ? `<div class="msg warn">Este DNI no tiene RUC registrado en SUNAT, así que no hay datos públicos oficiales que mostrar.</div>`
+          : errorBox(err);
+      }
+    };
+  },
+
+  /* ---------- RUC ---------- */
+
+  ruc(args) {
+    view.innerHTML = `
+      <h1>Empresa por RUC</h1>
+      <p class="sub">Datos del padrón oficial de SUNAT, consultado en tu computadora.</p>
+      <div class="stack">
+        <div class="card">
+          <form class="row" id="fruc">
+            <label style="flex:1">Número de RUC<input name="ruc" inputmode="numeric" maxlength="11" placeholder="11 dígitos" required></label>
+            <button>Consultar</button>
+          </form>
+          <div id="rruc" style="margin-top:16px"></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Validar un RUC <span class="badge ok">Sin conexión</span></h3>
+            <form class="row" id="fvalidar">
+              <label style="flex:1">Número de RUC<input name="ruc" inputmode="numeric" maxlength="11" placeholder="20100047218" required></label>
+              <button class="ghost">Validar</button>
+            </form>
+            <div id="rvalidar" style="margin-top:14px"></div>
+          </div>
+          <div class="card">
+            <h3>RUC desde un DNI <span class="badge ok">Sin conexión</span></h3>
+            <form class="row" id="fdni">
+              <label style="flex:1">Número de DNI<input name="dni" inputmode="numeric" maxlength="8" placeholder="12345678" required></label>
+              <button class="ghost">Calcular</button>
+            </form>
+            <div id="rdni" style="margin-top:14px"></div>
+          </div>
+        </div>
+      </div>`;
+
+    const consultar = async ruc => {
+      $('#rruc').innerHTML = '<div class="loading">Consultando…</div>';
+      try {
+        const d = await api('/api/ruc/' + ruc);
+        const r = await api('/api/ruc/validar/' + ruc);
+        const campos = [['Tipo', r.tipo], ['Domicilio fiscal', d.direccion], ['Ubigeo', d.ubigeo]].filter(([, v]) => v);
+        $('#rruc').innerHTML = `
+          <div class="small">RUC ${esc(d.ruc)}</div>
+          <div class="result-big">${esc(d.nombre)}</div>
+          <div class="chips" style="margin:8px 0 16px">
+            <span class="badge ${d.estado === 'ACTIVO' ? 'ok' : 'no'}">${esc(d.estado)}</span>
+            <span class="badge ${d.condicion === 'HABIDO' ? 'ok' : 'no'}">${esc(d.condicion)}</span>
+          </div>
+          <dl>${campos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+          <p class="small" style="margin:14px 0 0">Fuente: padrón reducido del RUC de SUNAT. La actividad económica y los representantes legales solo están en la
+            <a href="https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/FrameCriterioBusquedaWeb.jsp" target="_blank" rel="noopener">consulta RUC de SUNAT ↗</a> (con captcha).</p>`;
+      } catch (e) { $('#rruc').innerHTML = e.noEncontrado ? '<div class="msg warn">Ese RUC no figura en el padrón de SUNAT.</div>' : errorBox(e); }
+    };
+    $('#fruc').onsubmit = e => { e.preventDefault(); consultar(e.target.ruc.value.trim()); };
+    if (args[0]) { $('#fruc').ruc.value = args[0]; consultar(args[0]); }
+
+    $('#fvalidar').onsubmit = async e => {
+      e.preventDefault();
+      const r = await api('/api/ruc/validar/' + encodeURIComponent(e.target.ruc.value.trim()));
+      $('#rvalidar').innerHTML = r.error && r.digito_esperado === undefined
+        ? `<div class="msg err">${esc(r.error)}</div>`
+        : `<div class="msg ${r.valido ? 'ok' : 'err'}">${r.valido ? '✔ RUC con formato válido' : '✖ ' + esc(r.error)}</div>
+           <dl style="margin-top:12px"><dt>Tipo</dt><dd>${esc(r.tipo)}</dd><dt>Dígito verificador</dt><dd>${r.digito_verificador} ${r.valido ? '' : `(esperado ${r.digito_esperado})`}</dd>${r.dni ? `<dt>DNI</dt><dd>${r.dni}</dd>` : ''}</dl>`;
+    };
+    $('#fdni').onsubmit = async e => {
+      e.preventDefault();
+      const r = await api('/api/ruc/desde_dni/' + encodeURIComponent(e.target.dni.value.trim()));
+      $('#rdni').innerHTML = r.valido
+        ? `<div class="small">RUC correspondiente</div><div class="result-big">${r.ruc}</div>
+           <div class="chips" style="margin-top:8px"><button class="ghost" onclick="navigator.clipboard.writeText('${r.ruc}');this.textContent='Copiado ✔'">Copiar</button>
+           <a href="#ruc/${r.ruc}"><button class="ghost">Consultar en SUNAT</button></a></div>`
+        : `<div class="msg err">${esc(r.error)}</div>`;
+    };
+  },
+
+  /* ---------- SUNARP ---------- */
+
+  sunarp() {
+    const enlaces = [
+      ['🔎', 'Síguelo Plus', 'Seguimiento del estado de un título o solicitud de publicidad presentada en cualquier oficina registral.', 'https://sigueloplus.sunarp.gob.pe/siguelo/'],
+      ['🚗', 'Consulta vehicular', 'Datos de un vehículo por su placa: marca, modelo, color y propietarios. Gratuita.', 'https://consultavehicular.sunarp.gob.pe/consulta-vehicular/inicio'],
+      ['🔔', 'Alerta registral', 'Recibe un aviso cuando alguien presente un trámite sobre tus propiedades o empresa.', 'https://alertaregistral.sunarp.gob.pe/'],
+      ['📄', 'Publicidad registral en línea', 'Certificados literales, partidas registrales y más (de pago, con cuenta).', 'https://sprl.sunarp.gob.pe/sprl/ingreso'],
+      ['🗂️', 'Consultar partidas gratis', 'Guía oficial para ver partidas registrales sin costo.', 'https://www.gob.pe/institucion/sunarp/pages/50685-consultar-gratis-partidas-registrales'],
+    ];
+    view.innerHTML = `
+      <h1>SUNARP</h1>
+      <p class="sub">Accesos directos a los servicios oficiales de la SUNARP.</p>
+      <div class="msg warn" style="margin-bottom:16px">SUNARP no ofrece una API pública y todos sus servicios en línea piden resolver un captcha, así que no se pueden consultar desde esta app. Se abren en una pestaña nueva.</div>
+      <div class="grid">${enlaces.map(([i, t, d, u]) => `
+        <a class="card tile" href="${u}" target="_blank" rel="noopener"><div class="big">${i}</div><h3>${t} ↗</h3><p>${d}</p></a>`).join('')}
+      </div>`;
+  },
+
+  /* ---------- Padrón SUNAT ---------- */
+
+  async datos() {
+    view.innerHTML = `
+      <h1>Padrón SUNAT</h1>
+      <p class="sub">SUNAT publica cada día el padrón reducido del RUC con todos los contribuyentes. Se descarga directo de SUNAT y se guarda en tu computadora para consultar RUC y DNI sin intermediarios.</p>
+      <div class="grid2">
+        <div class="card stack">
+          <div><h3>Estado <span id="badge"></span></h3><dl id="info"></dl></div>
+          <div id="progreso"></div>
+          <div class="row"><button id="btn">Descargar padrón</button><span class="small" id="remoto"></span></div>
+        </div>
+        <div class="card small">
+          <h3 style="color:var(--text)">Qué se descarga</h3>
+          <p style="margin:0 0 8px">El archivo <b>padron_reducido_ruc.zip</b> de <code>www2.sunat.gob.pe</code>. Ocupa unos 400 MB comprimido; la base local queda en unos 1,5 GB en la carpeta <code>data/</code>.</p>
+          <p style="margin:0">Incluye RUC, nombre o razón social, estado, condición de domicilio y domicilio fiscal. Vuelve a descargarlo cuando quieras datos al día; tarda unos minutos.</p>
+        </div>
+      </div>`;
+    let timer;
+    const pintar = st => {
+      const ocupado = st.fase === 'descargando' || st.fase === 'importando';
+      $('#badge').innerHTML = st.instalado ? '<span class="badge ok">Instalado</span>' : '<span class="badge warn">No descargado</span>';
+      $('#info').innerHTML = st.instalado
+        ? `<dt>Registros</dt><dd>${fmt(st.registros, 0)}</dd><dt>Importado</dt><dd>${esc(st.actualizado)}</dd><dt>Archivo de SUNAT</dt><dd>${esc(st.fecha_sunat || '—')}</dd>` : '';
+      $('#progreso').innerHTML = ocupado
+        ? `<div class="small">${esc(st.mensaje)}</div><progress value="${st.progreso}" max="1" style="width:100%"></progress>`
+        : st.fase === 'error' ? `<div class="msg err">${esc(st.mensaje)}: ${esc(st.error)}</div>`
+        : st.fase === 'listo' ? `<div class="msg ok">${esc(st.mensaje)}</div>` : '';
+      $('#btn').disabled = ocupado;
+      $('#btn').textContent = ocupado ? 'Trabajando…' : st.instalado ? 'Actualizar padrón' : 'Descargar padrón';
+      clearTimeout(timer);
+      if (ocupado) timer = setTimeout(async () => { if (location.hash === '#datos') pintar(await api('/api/padron')); }, 1500);
+    };
+    pintar(await api('/api/padron'));
+    api('/api/padron/remoto').then(r => { $('#remoto').textContent = `Archivo en SUNAT: ${fmt(r.bytes / 1e6, 0)} MB · ${r.fecha || ''}`; }).catch(() => {});
+    $('#btn').onclick = async () => pintar(await api('/api/padron/actualizar', { method: 'POST' }));
+  },
+};
+
+/* ---------- Sub-vistas de la BVL ---------- */
+
+async function bvlMercado(v) {
+  v.innerHTML = `
+    <div class="stack">
+      <div class="grid" id="kpis"><div class="card loading">Cargando…</div></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <div class="row">
+            <label>Buscar<input id="q" placeholder="Nombre o nemónico"></label>
+            <label>Sector<select id="sector"><option value="">Todos</option></select></label>
+          </div>
+          <div class="small" id="cuenta"></div>
+        </div>
+        <div class="tablewrap" id="tabla"><div class="loading">Cargando cotizaciones…</div></div>
+      </div>
+    </div>`;
+  let filas = [], orden = { k: 'negotiatedNationalAmount', dir: -1 };
+
+  const pintar = () => {
+    const q = $('#q').value.trim().toLowerCase();
+    const vis = filas.filter(f => !q || (f.companyName + ' ' + f.nemonico).toLowerCase().includes(q))
+      .sort((a, b) => { const x = a[orden.k], y = b[orden.k]; return (typeof x === 'string' && isNaN(x) ? String(x).localeCompare(y) : (+x || 0) - (+y || 0)) * orden.dir; });
+    $('#cuenta').textContent = `${vis.length} valores`;
+    const th = (k, t, cls = '') => `<th data-k="${k}" class="${cls}">${t}${orden.k === k ? (orden.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+    $('#tabla').innerHTML = `<table><thead><tr>${th('nemonico', 'Valor')}${th('companyName', 'Empresa', 'l')}${th('last', 'Último')}${th('percentageChange', 'Var. %')}${th('previous', 'Anterior')}${th('negotiatedQuantity', 'Cantidad')}${th('negotiatedNationalAmount', 'Monto S/')}${th('operationsNumber', 'Ops.')}</tr></thead>
+      <tbody>${vis.map(f => `<tr class="click" data-n="${esc(f.nemonico)}" data-c="${esc(f.companyCode)}">
+        <td><b>${esc(f.nemonico)}</b></td><td class="l">${esc(f.shortName || f.companyName)}</td>
+        <td>${f.last != null ? esc(f.currency) + ' ' + fmt(f.last, 2) : '—'}</td><td>${signo(f.percentageChange)}</td>
+        <td>${fmt(f.previous, 2)}</td><td>${fmt(f.negotiatedQuantity, 0)}</td><td>${fmt(f.negotiatedNationalAmount, 0)}</td><td>${esc(f.operationsNumber ?? '—')}</td></tr>`).join('')}</tbody></table>`;
+  };
+
+  $('#tabla').onclick = e => {
+    const h = e.target.closest('th[data-k]');
+    if (h) { orden = { k: h.dataset.k, dir: orden.k === h.dataset.k ? -orden.dir : -1 }; pintar(); return; }
+    const r = e.target.closest('tr.click'); if (!r) return;
+    location.hash = r.dataset.c && r.dataset.c !== 'XXX' ? `#bvl/empresa/${r.dataset.c}/${r.dataset.n}` : `#bvl/valor/${r.dataset.n}`;
+  };
+  $('#q').oninput = pintar;
+
+  const cargar = async () => {
+    $('#tabla').innerHTML = '<div class="loading">Cargando cotizaciones…</div>';
+    try {
+      const m = await api('/api/bvl/mercado?sector=' + $('#sector').value);
+      filas = m.content || [];
+      pintar();
+    } catch (e) { $('#tabla').innerHTML = errorBox(e); }
+  };
+  $('#sector').onchange = cargar;
+
+  api('/api/bvl/sectores').then(s => {
+    $('#sector').innerHTML += s.map(x => `<option value="${esc(x.sectorCode)}">${esc(x.description)}</option>`).join('');
+  }).catch(() => {});
+
+  Promise.all([api('/api/bvl/resumen'), api('/api/bvl/mercado')]).then(([r, m]) => {
+    const n = r.negociado || {};
+    $('#kpis').innerHTML = `
+      <div class="card kpi"><div class="label">Monto negociado hoy</div><div class="value">S/ ${fmt(n.amountSoles / 1e6, 1)} M</div><div class="meta">US$ ${fmt(n.amountDollars / 1e6, 1)} M · ${fFecha(n.date)}</div></div>
+      <div class="card kpi"><div class="label">Operaciones</div><div class="value">${fmt(n.numberOperations, 0)}</div><div class="meta">en el día</div></div>
+      <div class="card kpi"><div class="label">Valores que suben / bajan / igual</div><div class="value"><span class="up">${m.up}</span> / <span class="down">${m.down}</span> / ${m.equal}</div><div class="meta">con negociación hoy</div></div>
+      <div class="card kpi"><div class="label">Tipo de cambio BVL</div><div class="value">S/ ${fmt(r.tipo_cambio?.exchangeRate)}</div><div class="meta">${r.tipo_cambio ? fFecha(r.tipo_cambio.date) : ''}</div></div>`;
+  }).catch(e => { $('#kpis').innerHTML = `<div class="card">${errorBox(e)}</div>`; });
+
+  await cargar();
+}
+
+async function bvlIndices(v) {
+  try {
+    const d = await api('/api/bvl/indices');
+    v.innerHTML = `<div class="grid2">${d.content.map((x, i) => `
+      <div class="card kpi">
+        <div class="label">${esc(x.name)} <span class="small">(${esc(x.nemonico)})</span></div>
+        <div class="value">${fmt(+x.value, 2)}</div>
+        <div class="meta">${signo(+x.variation)} · ${signo(+x.variationPoints, 2, ' pts')} · Apertura ${fmt(+x.open, 2)} · Máx ${fmt(+x.high, 2)} · Mín ${fmt(+x.low, 2)}</div>
+        <div class="chartbox" style="height:160px;margin-top:10px"><canvas id="idx${i}"></canvas></div>
+        <div class="small">Intradía ${fFecha(x.date)}</div>
+      </div>`).join('')}</div>`;
+    d.content.forEach((x, i) => {
+      const pts = x.dailyValues || [];
+      lineChart($('#idx' + i), pts.map(p => p[0].slice(11, 16)), [{ label: x.shortName, data: pts.map(p => +p[1]), borderColor: +x.variation >= 0 ? css('--ok') : css('--bad') }]);
+    });
+  } catch (e) { v.innerHTML = errorBox(e); }
+}
+
+async function bvlEmpresas(v) {
+  v.innerHTML = `
+    <div class="stack">
+      <form class="card row" id="f">
+        <label style="flex:1">Nombre de la empresa<input name="q" placeholder="Ej. Credicorp, Alicorp, Buenaventura"></label>
+        <label>Sector<select name="sector"><option value="">Todos</option></select></label>
+        <button>Buscar</button>
+      </form>
+      <div id="res"></div>
+    </div>`;
+  api('/api/bvl/sectores').then(s => {
+    $('#f').sector.innerHTML += s.map(x => `<option value="${esc(x.sectorCode)}">${esc(x.description)}</option>`).join('');
+  }).catch(() => {});
+  const buscar = async () => {
+    const f = $('#f');
+    $('#res').innerHTML = '<div class="loading">Buscando…</div>';
+    try {
+      const d = await api(`/api/bvl/empresas?q=${encodeURIComponent(f.q.value)}&sector=${f.sector.value}`);
+      $('#res').innerHTML = d.length ? `<div class="card"><div class="tablewrap"><table>
+        <thead><tr><th>Empresa</th><th class="l">Sector</th><th class="l">Valores</th></tr></thead>
+        <tbody>${d.map(x => `<tr class="click" data-c="${esc(x.companyCode)}" data-n="${esc((x.stock || [])[0] || '')}">
+          <td><b>${esc(x.companyName)}</b></td><td class="l">${esc(x.sectorDescription)}</td><td class="l">${esc((x.stock || []).join(', ') || '—')}</td></tr>`).join('')}</tbody>
+        </table></div><p class="small" style="margin:10px 0 0">${d.length} empresas</p></div>` : '<div class="msg warn">Sin resultados.</div>';
+    } catch (e) { $('#res').innerHTML = errorBox(e); }
+  };
+  $('#res').onclick = e => { const r = e.target.closest('tr.click'); if (r) location.hash = `#bvl/empresa/${r.dataset.c}/${r.dataset.n}`; };
+  $('#f').onsubmit = e => { e.preventDefault(); buscar(); };
+  buscar();
+}
+
+function graficoValor(cont, nemonicos, inicial) {
+  cont.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        ${nemonicos.length > 1 ? `<label>Valor<select id="gnem">${nemonicos.map(n => `<option ${n === inicial ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : `<h3 style="margin:0">${esc(inicial)}</h3>`}
+      </div>
+      <div class="chips" id="gr">
+        <button type="button" class="ghost" data-d="30">1 mes</button><button type="button" class="ghost" data-d="90">3 meses</button>
+        <button type="button" data-d="365">1 año</button><button type="button" class="ghost" data-d="1825">5 años</button>
+      </div>
+    </div>
+    <div class="grid" id="gkpi" style="margin-top:12px"></div>
+    <div class="chartbox" style="margin-top:12px"><canvas id="gcanvas"></canvas></div>`;
+  let nem = inicial, dias = 365, chart;
+  const cargar = async () => {
+    try {
+      const d = await api(`/api/bvl/historico/${encodeURIComponent(nem)}?desde=${isoHace(dias)}&hasta=${isoHoy()}`);
+      const vals = (d.values || []).map(p => [p[0], +p[1]]);
+      if (chart) { chart.destroy(); charts = charts.filter(c => c !== chart); }
+      if (!vals.length) { $('#gkpi').innerHTML = '<div class="msg warn">Sin cotizaciones en ese periodo.</div>'; return; }
+      const ult = vals.at(-1)[1], pri = vals[0][1], cur = d.currencySymbol || '';
+      const ys = vals.map(p => p[1]);
+      $('#gkpi').innerHTML = `
+        <div class="kpi"><div class="label">Último cierre</div><div class="value">${esc(cur)} ${fmt(ult, 2)}</div><div class="meta">${fFecha(vals.at(-1)[0])}</div></div>
+        <div class="kpi"><div class="label">Variación del periodo</div><div class="value">${signo((ult / pri - 1) * 100)}</div></div>
+        <div class="kpi"><div class="label">Mínimo – máximo</div><div class="value">${fmt(Math.min(...ys), 2)} – ${fmt(Math.max(...ys), 2)}</div></div>`;
+      chart = lineChart($('#gcanvas'), vals.map(p => fFecha(p[0])), [{ label: nem, data: ys, borderColor: ult >= pri ? css('--ok') : css('--bad') }]);
+    } catch (e) { $('#gkpi').innerHTML = errorBox(e); }
+  };
+  $('#gr').onclick = e => {
+    if (!e.target.dataset.d) return; dias = +e.target.dataset.d;
+    $('#gr').querySelectorAll('button').forEach(b => b.classList.toggle('ghost', b !== e.target)); cargar();
+  };
+  if ($('#gnem')) $('#gnem').onchange = e => { nem = e.target.value; cargar(); };
+  cargar();
+}
+
+function listaHechos(items) {
+  if (!items.length) return '<p class="small">No hay hechos de importancia en el periodo.</p>';
+  return `<ul class="list">${items.map(h => `
+    <li>
+      <div class="row" style="justify-content:space-between;align-items:baseline">
+        <b>${esc(h.businessName)}</b><span class="small">${esc(h.sessionDate?.trim() || String(h.registerDate || '').slice(0, 10))}</span>
+      </div>
+      <div>${esc(h.observation)}</div>
+      <div class="small">${(h.codes || []).map(c => esc(c.descCodeHHII)).join(' · ')}</div>
+      <div class="chips" style="margin-top:6px">${(h.documents || []).map((d, i) => `<a href="${esc(d.url)}" target="_blank" rel="noopener"><button class="ghost" type="button">📄 Documento ${i + 1}</button></a>`).join('')}</div>
+    </li>`).join('')}</ul>`;
+}
+
+async function bvlEmpresa(v, [codigo, nemonico]) {
+  v.innerHTML = '<div class="loading">Cargando empresa…</div>';
+  try {
+    const e = await api('/api/bvl/empresa/' + codigo);
+    const valores = (e.listValue || []).map(x => x.nemonico).filter(Boolean);
+    const nems = [...new Set([nemonico, ...valores].filter(Boolean))];
+    const beneficios = (e.listValue || []).flatMap(x => x.listBenefit || []).sort((a, b) => String(b.dateAgreement).localeCompare(a.dateAgreement)).slice(0, 15);
+    const docs = (e.listMemoryEEFF || []).slice(0, 15);
+    const tipoBen = { DE: 'Dividendo en efectivo', AC: 'Acciones liberadas', DA: 'Dividendo en acciones' };
+    v.innerHTML = `
+      <p><a href="#bvl/empresas">← Volver a empresas</a></p>
+      <h2 style="margin:0 0 4px">${esc(e.companyName)}</h2>
+      <p class="small" style="margin:0 0 16px">${esc(e.description)} · ${e.website ? `<a href="https://${esc(e.website.toLowerCase().replace(/^https?:\/\//, ''))}" target="_blank" rel="noopener">${esc(e.website)}</a>` : ''}</p>
+      <div class="stack">
+        ${nems.length ? '<div class="card" id="graf"></div>' : ''}
+        <div class="grid2">
+          <div class="card">
+            <h3>Información</h3>
+            <dl>
+              <dt>Fundación</dt><dd>${esc(e.dateFundation || '—')}</dd>
+              <dt>Dirección</dt><dd>${esc(e.companyAddress || '—')}</dd>
+              <dt>Teléfono</dt><dd>${esc((e.phone || '—').trim())}</dd>
+              <dt>Valores</dt><dd>${esc(valores.join(', ') || '—')}</dd>
+              <dt>Índices</dt><dd>${esc([...new Set((e.listIndexComposition || []).map(x => x.indexName))].join(', ') || '—')}</dd>
+            </dl>
+            ${e.esActDescription ? `<p class="small" style="margin:12px 0 0">${esc(e.esActDescription)}</p>` : ''}
+          </div>
+          <div class="card">
+            <h3>Directorio y gerencia</h3>
+            <ul class="list">${[...(e.listManager || []), ...(e.listDirectory || [])].map(p => `<li><b>${esc(p.personDescription)}</b><div class="small">${esc(p.description)} · ${esc(p.validity || '')}</div></li>`).join('') || '<li class="small">Sin datos</li>'}</ul>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Dividendos y beneficios</h3>
+            ${beneficios.length ? `<div class="tablewrap" style="max-height:340px"><table><thead><tr><th>Acuerdo</th><th class="l">Tipo</th><th>Valor</th><th>Corte</th><th>Entrega</th></tr></thead>
+              <tbody>${beneficios.map(b => `<tr><td>${fFecha(b.dateAgreement)}</td><td class="l">${esc(tipoBen[b.benefitType] || b.benefitType)}</td><td>${fmt(+b.benefitValue, 4)}</td><td>${b.dateCut ? fFecha(b.dateCut) : '—'}</td><td>${b.dateDelivery ? fFecha(b.dateDelivery) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Sin beneficios registrados.</p>'}
+          </div>
+          <div class="card">
+            <h3>Memorias y estados financieros</h3>
+            ${docs.length ? `<ul class="list" style="max-height:340px;overflow:auto">${docs.map(d => `<li><a href="https://documents.bvl.com.pe${esc(d.path)}" target="_blank" rel="noopener">📄 ${esc(d.document)}</a><div class="small">${esc(d.year)} · ${fFecha(d.date)}</div></li>`).join('')}</ul>` : '<p class="small">Sin documentos.</p>'}
+          </div>
+        </div>
+        <div class="card"><h3>Hechos de importancia (último año)</h3><div id="hechos" class="loading">Cargando…</div></div>
+      </div>`;
+    if (nems.length) graficoValor($('#graf'), nems, nems[0]);
+    api(`/api/bvl/hechos?rpj=${e.rpjCode}&desde=${isoHace(365)}&hasta=${isoHoy()}`)
+      .then(h => { $('#hechos').className = ''; $('#hechos').innerHTML = listaHechos(h.content || []); })
+      .catch(err => { $('#hechos').innerHTML = errorBox(err); });
+  } catch (err) { v.innerHTML = errorBox(err); }
+}
+
+function bvlValor(v, [nemonico]) {
+  v.innerHTML = `<p><a href="#bvl/mercado">← Volver al mercado</a></p>
+    <div class="msg warn" style="margin-bottom:16px">Valor extranjero negociado en la BVL: solo hay histórico de precios.</div>
+    <div class="card" id="graf"></div>`;
+  graficoValor($('#graf'), [nemonico], nemonico);
+}
+
+async function bvlHechos(v) {
+  v.innerHTML = `
+    <div class="stack">
+      <form class="card row" id="f">
+        <label>Desde<input type="date" name="desde"></label>
+        <label>Hasta<input type="date" name="hasta"></label>
+        <button>Filtrar</button>
+      </form>
+      <div class="card"><div id="lista" class="loading">Cargando…</div>
+        <div class="row" style="justify-content:space-between;margin-top:12px"><button class="ghost" id="ant">← Anteriores</button><span class="small" id="pag"></span><button class="ghost" id="sig">Siguientes →</button></div>
+      </div>
+    </div>`;
+  const f = $('#f'); f.desde.value = isoHace(7); f.hasta.value = isoHoy();
+  let pagina = 1;
+  const cargar = async () => {
+    $('#lista').innerHTML = 'Cargando…';
+    try {
+      const d = await api(`/api/bvl/hechos?desde=${f.desde.value}&hasta=${f.hasta.value}&pagina=${pagina}`);
+      $('#lista').className = ''; $('#lista').innerHTML = listaHechos(d.content || []);
+      $('#pag').textContent = `Página ${pagina} de ${d.totalPages || 1} · ${d.totalElements || 0} hechos`;
+      $('#ant').disabled = pagina <= 1; $('#sig').disabled = d.last !== false;
+    } catch (e) { $('#lista').innerHTML = errorBox(e); }
+  };
+  f.onsubmit = e => { e.preventDefault(); pagina = 1; cargar(); };
+  $('#ant').onclick = () => { pagina--; cargar(); };
+  $('#sig').onclick = () => { pagina++; cargar(); };
+  cargar();
+}
+
+/* ---------- Router ---------- */
+
+function router() {
+  const [r, ...args] = (location.hash.slice(1) || 'inicio').split('/').map(decodeURIComponent);
+  charts.forEach(c => c.destroy()); charts = [];
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.r === r));
+  $('#nav').classList.remove('open');
+  (vistas[r] || vistas.inicio)(args);
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', router);
+router();
+</script>
+</body>
+</html>
